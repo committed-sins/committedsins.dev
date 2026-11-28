@@ -7,11 +7,26 @@ import HomeSection from "../components/HomeSection.astro";
 import ProfileAbout from "../components/ProfileAbout.astro";
 import ProjectCatalog from "../components/ProjectCatalog.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
-import { projectCatalogFilename, projectDirectories } from "../lib/project-directories";
+import { organizations, projectCatalogFilename, projectDirectories } from "../lib/project-directories";
 import profileSnapshot from "../templates/profile-snapshot.html?raw";
 
 const { personal } = projectDirectories;
 const catalogPath = `data/${projectCatalogFilename}`;
+const businessDirectories = JSON.stringify(JSON.stringify(Object.values(organizations)));
+const homepageBusiness = `
+{{- $business := list -}}
+{{- if fileExists "${catalogPath}" -}}
+  {{- $business = (readFile "${catalogPath}" | mustFromJson).business -}}
+{{- else -}}
+  {{- range (mustFromJson ${businessDirectories}) -}}
+    {{- $snapshot := print "data/" .filename -}}
+    {{- if fileExists $snapshot -}}
+      {{- if (readFile $snapshot | mustFromJson).projects -}}
+        {{- $business = append $business (dict "href" .home "name" .title "label" .slug) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}`;
 const homepageProfile = `
 {{- $snapshot := "data/${personal.filename}" -}}
 {{- $owner := "${personal.owner}" -}}
@@ -46,7 +61,7 @@ const articles = (await getCollection("writing", ({ data }) => import.meta.env.D
       <ProjectCatalog />
       <p class="project-source-link section-intro"><a href={personal.home}>All projects</a></p>
     </HomeSection>
-    <Fragment set:html={`{{ if fileExists "${catalogPath}" }}{{ with (readFile "${catalogPath}" | mustFromJson).business }}`} />
+    <Fragment set:html={`${homepageBusiness}{{ with $business }}`} />
     <HomeSection id="company" title="Business" intro="The company I’m building.">
       <ul class="entry-list">
         <Fragment set:html={'{{ range . }}'} />
@@ -59,7 +74,7 @@ const articles = (await getCollection("writing", ({ data }) => import.meta.env.D
         <Fragment set:html={'{{ end }}'} />
       </ul>
     </HomeSection>
-    <Fragment set:html={'{{ end }}{{ end }}'} />
+    <Fragment set:html={'{{ end }}'} />
     {articles.length > 0 && (
       <HomeSection id="writing" title="The changelogs" intro="Occasional writing">
         <ArticleList articles={articles.slice(0, 2)} />
