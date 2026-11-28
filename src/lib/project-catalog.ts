@@ -4,6 +4,11 @@ import type { ProfileProject, ProjectRow } from "./github-projects.ts";
 type Variant = { title: string; topic: string };
 type Area = ProfileProject & { variants?: Variant[] };
 
+function projectKey(row: ProjectRow)
+{
+  return row.repository ? row.repository.toLowerCase() : row.featuredId!;
+}
+
 export function mergeProjectAreas(areas: Area[])
 {
   const bySlug = new Map<string, { area: Area; rows: Map<string, ProjectRow>; variants: Map<string, Variant> }>();
@@ -17,7 +22,7 @@ export function mergeProjectAreas(areas: Area[])
       entry.variants.set(JSON.stringify([title, topic]), { title, topic });
     }
     for (const row of area.groups.flatMap(({ rows }) => rows)) {
-      entry.rows.set(row.repository.toLowerCase(), row);
+      entry.rows.set(projectKey(row), row);
     }
   }
 
@@ -43,7 +48,7 @@ export function buildProjectCatalog(areas: Area[])
   const rows = new Map<string, ProjectRow>();
   for (const area of grouped) {
     for (const row of area.groups.flatMap((group) => group.rows)) {
-      rows.set(row.repository.toLowerCase(), row);
+      rows.set(projectKey(row), row);
     }
   }
   return {

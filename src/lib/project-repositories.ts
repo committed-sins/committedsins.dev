@@ -1,5 +1,5 @@
-import { markdownLink, sectionBody, sortProjectRows } from "./github-projects.ts";
-import type { ProfileProject, ProjectArea, ProjectRow } from "./github-projects.ts";
+import { markdownLink, publicUrl, sectionBody, sortProjectRows } from "./github-projects.ts";
+import type { FeaturedProject, ProfileProject, ProjectArea, ProjectRow } from "./github-projects.ts";
 import { websiteRepository } from "./project-directories.ts";
 
 type Repository = {
@@ -45,17 +45,6 @@ async function listRepositories(owner: string)
     const batch = await fetchList<Repository>(`${githubApi}/orgs/${owner}/repos?type=public&per_page=100&page=${page}`);
     repositories.push(...batch.filter((repo) => !repo.private));
     if (batch.length < 100) return repositories;
-  }
-}
-
-function publicUrl(value: string | undefined)
-{
-  if (!value) return undefined;
-  try {
-    const url = new URL(value);
-    if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) return url.href;
-  } catch {
-    return undefined;
   }
 }
 
@@ -119,12 +108,14 @@ async function readLatestRelease(repo: Repository)
   }
 }
 
-export async function loadProjectRepositories(areas: ProjectArea[], owner: string, showOwner: boolean): Promise<ProfileProject[]>
+export async function loadProjectRepositories(
+  areas: ProjectArea[], owner: string, showOwner: boolean, featured: FeaturedProject[] = [],
+): Promise<ProfileProject[]>
 {
   if (!areas.length) return [];
   const topics = new Set(areas.map(({ topic }) => topic));
   const repositories = (await listRepositories(owner)).filter((repo) => repo.topics?.some((topic) => topics.has(topic)));
-  if (!repositories.length) return [];
+  if (!repositories.length && !featured.length) return [];
 
   const [ownerLink, directory] = await Promise.all([
     showOwner ? readOwner(owner) : undefined,
@@ -161,6 +152,16 @@ export async function loadProjectRepositories(areas: ProjectArea[], owner: strin
   return areas.flatMap((area) =>
   {
     const rows = repositories.filter((repo) => repo.topics.includes(area.topic)).map((repo) => entries.get(repo.html_url)!);
+    for (const project of featured.filter((project) => project.area === area.id)) {
+      rows.push({
+        featuredId: `${owner}:${project.name.toLowerCase()}`,
+        name: project.name,
+        href: project.href,
+        owner: ownerLink,
+        description: project.description,
+        status: "Development",
+      });
+    }
     return rows.length ? [{ ...area, groups: [{ rows: sortProjectRows(rows) }] }] : [];
   });
 }

@@ -43,6 +43,8 @@ The `organizationsPrivate` and `organizations` lists in `src/lib/project-directo
 
 Each organization's `.github/profile/README.md` declares its own topics in a **Project areas** table with columns `Topic | Title | Slug`. Only that organization's public repositories with a matching topic are included. Empty areas and organizations are omitted from the corresponding lists.
 
+For a project without a public repository, add a **Featured projects** table with columns `Area slug | Title | Summary | URL`. The area slug must occur in **Project areas**. Use `-` in the URL column if there is no public project page. Featured entries use the public information in this table and appear without a GitHub link or a release version.
+
 The homepage and `/projects/` combine private project areas by slug. Distinct topic or title definitions sharing a slug appear with `(!)` and point to the same `/projects/<slug>/` page. The flat view lists each repository once. Organization overviews are at `/organization/<organization-slug>/`, with their own area pages under `projects/<area-slug>/`. Keep the slug when changing an area's topic or title.
 
 In each profile README, a Markdown heading named `About` at any depth introduces the overview copy. Use paragraphs and HTTPS Markdown links before the next heading. The Committed Sins profile also supplies the introduction above Projects on the homepage. An empty About section leaves the introduction blank.
