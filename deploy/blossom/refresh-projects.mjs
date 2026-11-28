@@ -28,7 +28,7 @@ async function refresh({ owner, filename, profileEnv })
 {
   const localPath = process.env[profileEnv];
   const profile = localPath ? parseProfile(await readFile(localPath, "utf8"), owner) : await loadProfile(owner);
-  const projects = mergeProjectAreas(await loadProjectRepositories(profile.projects, owner, privateOwners.has(owner)));
+  const projects = mergeProjectAreas(await loadProjectRepositories(profile.projects, owner, privateOwners.has(owner), profile.featured));
   await writeSnapshot(filename, { schema, about: profile.about, projects });
   if (owner === projectDirectories.personal.owner) await writeSnapshot(publicProjectsFilename, projects);
   console.log(`Refreshed ${projects.length} project areas for ${owner}.`);

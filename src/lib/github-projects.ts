@@ -2,10 +2,15 @@ import { projectDirectories } from "./project-directories.ts";
 
 type Link = { name: string; href?: string };
 type AboutPart = { text: string; href?: string };
-export type ProjectRow = {
+export type ProjectRow = ({
+  repository: string;
+  featuredId?: never;
+} | {
+  repository?: never;
+  featuredId: string;
+}) & {
   name: string;
   href?: string;
-  repository: string;
   owner?: Link;
   description: string;
   details?: { text: string; href?: string }[];
@@ -14,8 +19,20 @@ export type ProjectRow = {
 };
 export type ProjectArea = { id: string; title: string; topic: string };
 export type ProfileProject = ProjectArea & { groups: { rows: ProjectRow[] }[] };
+export type FeaturedProject = { area: string; name: string; description: string; href?: string };
 
 export const markdownLink = /^\[([^\]]+)\]\((https?:\/\/[^\s()<>]+)\)$/;
+
+export function publicUrl(value: string | undefined)
+{
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) return url.href;
+  } catch {
+    return undefined;
+  }
+}
 
 export function sectionBody(markdown: string, name: string)
 {
@@ -70,38 +87,57 @@ export function sortProjectRows(rows: ProjectRow[])
   });
 }
 
+function profileTable(content: string, section: string, columns: string[], owner: string)
+{
+  const lines = sectionBody(content, section).split("\n");
+  const header = lines.findIndex((line) => line.trimStart().startsWith("|"));
+  if (header === -1) return [];
+  const cells = (line: string) => line.trim().split("|").map((cell) => cell.trim());
+  const hasColumns = (row: string[]) => row.length === columns.length + 2 && !row[0] && !row.at(-1);
+  const headings = cells(lines[header]);
+  const separator = cells(lines[header + 1] ?? "");
+  if (!hasColumns(headings) || !columns.every((column, index) => headings[index + 1] === column)
+    || !hasColumns(separator) || !separator.slice(1, -1).every((cell) => /^:?-+:?$/.test(cell))) {
+    throw new Error(`Invalid ${section} table for ${owner}.`);
+  }
+
+  const rows: string[][] = [];
+  for (const line of lines.slice(header + 2)) {
+    if (!line.trimStart().startsWith("|")) break;
+    const row = cells(line);
+    if (!hasColumns(row)) throw new Error(`Invalid ${section} row for ${owner}: ${line}`);
+    rows.push(row.slice(1, -1));
+  }
+  return rows;
+}
+
 export function parseProfile(readme: string, owner: string = projectDirectories.personal.owner)
 {
   const content = readme.replace(/<!--[\s\S]*?-->/g, "");
   const about = parseAbout(sectionBody(content, "About"));
-  const lines = sectionBody(content, "Project areas").split("\n");
-  const header = lines.findIndex((line) => /^\s*\|\s*Topic\s*\|\s*Title\s*\|\s*Slug\s*\|\s*$/.test(line));
-  if (header === -1) {
-    if (lines.some((line) => line.trimStart().startsWith("|"))) {
-      throw new Error(`Invalid Project areas table for ${owner}.`);
+  const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  const projects = profileTable(content, "Project areas", ["Topic", "Title", "Slug"], owner).map(([topic, title, id]) =>
+  {
+    if (!slug.test(topic) || !slug.test(id) || !title) throw new Error(`Invalid project area ${id} for ${owner}.`);
+    return { id, title, topic };
+  });
+  const areas = new Set(projects.map(({ id }) => id));
+  const featured = profileTable(content, "Featured projects", ["Area slug", "Title", "Summary", "URL"], owner).map(([area, name, description, url]) =>
+  {
+    const href = url && url !== "-" ? publicUrl(url.match(markdownLink)?.[2] ?? url) : undefined;
+    if (!areas.has(area) || !name || !description || (url && url !== "-" && !href)) {
+      throw new Error(`Invalid featured project ${name} in ${area} for ${owner}.`);
     }
-    return { about, projects: [] };
-  }
-  if (!/^\|(?:\s*:?-+:?\s*\|){3}$/.test(lines[header + 1]?.trim() ?? "")) {
-    throw new Error(`Invalid Project areas table separator for ${owner}.`);
-  }
-
-  const projects: ProjectArea[] = [];
-  for (const line of lines.slice(header + 2)) {
-    if (!line.trimStart().startsWith("|")) break;
-    const row = line.trim().match(/^\|\s*([a-z0-9]+(?:-[a-z0-9]+)*)\s*\|\s*([^|]+?)\s*\|\s*([a-z0-9]+(?:-[a-z0-9]+)*)\s*\|$/);
-    if (!row || !row[2].trim()) throw new Error(`Invalid project area for ${owner}: ${line}`);
-    const [, topic, title, id] = row;
-    projects.push({ id, title: title.trim(), topic });
-  }
-  return { about, projects };
+    return { area, name, description, href };
+  });
+  return { about, projects, featured };
 }
 
 export async function loadProfile(owner: string)
 {
   const url = `https://raw.githubusercontent.com/${owner}/.github/HEAD/profile/README.md`;
   const response = await fetch(url, { signal: AbortSignal.timeout(8_000) });
-  if (response.status === 404) return { about: [], projects: [] };
+  if (response.status === 404) return { about: [], projects: [], featured: [] };
   if (!response.ok) throw new Error(`Could not fetch the ${owner} profile (HTTP ${response.status}).`);
   return parseProfile(await response.text(), owner);
 }
