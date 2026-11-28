@@ -4,11 +4,17 @@
       <ul class="entry-list">
         {{ range .rows }}
           <li class="entry profile-entry">
-            {{ if and .href (ne .href .repository) }}
-              <a class="entry-title" href="{{ .href | html }}">{{ .name | html }}</a>
-            {{ else }}
-              <span class="entry-title">{{ .name | html }}</span>
-            {{ end }}
+            <div class="project-identity">
+              {{ with .owner }}
+                {{ if .href }}<a class="project-owner" href="{{ .href | html }}">{{ .name | html }}</a>
+                {{ else }}<span class="project-owner">{{ .name | html }}</span>{{ end }}
+              {{ end }}
+              {{ if .href }}
+                <a class="entry-title" href="{{ .href | html }}">{{ .name | html }}</a>
+              {{ else }}
+                <span class="entry-title">{{ .name | html }}</span>
+              {{ end }}
+            </div>
             <div class="entry-summary">
               {{ with .description }}<span class="entry-description">{{ . | html }}</span>{{ end }}
               {{ range .details }}
@@ -19,8 +25,7 @@
               <div class="project-entry-meta">
                 {{ if or .status .release }}
                   <span class="entry-status">
-                    {{ if .statusLink }}<a href="{{ .statusLink.href | html }}">{{ .statusLink.name | html }}</a>
-                    {{ else }}{{ .status | html }}{{ end }}
+                    {{ .status | html }}
                     {{ with .release }}&middot; <a href="{{ .href | html }}">{{ .name | html }}</a>{{ end }}
                   </span>
                 {{ end }}

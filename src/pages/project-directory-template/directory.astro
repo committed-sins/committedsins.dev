@@ -2,12 +2,12 @@
 import { getCollection, render } from "astro:content";
 import PageBanner from "../../components/PageBanner.astro";
 import ProfileAbout from "../../components/ProfileAbout.astro";
+import ProjectCatalog from "../../components/ProjectCatalog.astro";
 import ProjectOverview from "../../components/ProjectOverview.astro";
+import ProjectRows from "../../components/ProjectRows.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import githubIcon from "../../assets/about/profiles/github.svg?raw";
-import { projectDirectories } from "../../lib/project-directories";
+import { projectCatalogFilename, projectDirectories } from "../../lib/project-directories";
 import profileSnapshot from "../../templates/profile-snapshot.html?raw";
-import projectRows from "../../templates/project-rows.html?raw";
 
 const entries = await getCollection("projects");
 const introductions = await Promise.all(entries.map(async (entry) =>
@@ -17,6 +17,7 @@ const introductions = await Promise.all(entries.map(async (entry) =>
 }));
 
 const directories = JSON.stringify(JSON.stringify(Object.values(projectDirectories)));
+const catalogPath = `data/${projectCatalogFilename}`;
 const projectLookup = `
 {{- $path := .OriginalReq.URL.Path | trimSuffix "/" -}}
 {{- $directory := dict -}}
@@ -38,6 +39,10 @@ const projectLookup = `
 {{- $backLink := ternary $directory.overviewBack $directory.back $isOverview -}}
 {{- $backLabel := ternary $directory.overviewLabel "All projects" $isOverview -}}
 ${profileSnapshot}
+{{- if and $isPersonal (not $isOverview) (fileExists "${catalogPath}") -}}
+  {{- $areas = (readFile "${catalogPath}" | mustFromJson).areas -}}
+  {{- $available = true -}}
+{{- end -}}
 {{- $project := dict -}}
 {{- $canonicalPath := $directory.home -}}
 {{- if $isOverview -}}
@@ -51,7 +56,7 @@ ${profileSnapshot}
 {{- end -}}
 {{- if not $project -}}{{ httpError 404 }}{{- end -}}
 `;
-const title = "{{ $project.title | html }}";
+const title = "{{ $project.title | html }}{{ if $project.conflict }} (!){{ end }}";
 const description = "{{ $project.description | html }}";
 const canonical = `${new URL("/", Astro.site).origin}{{ $canonicalPath | html }}`;
 ---
@@ -62,24 +67,19 @@ const canonical = `${new URL("/", Astro.site).origin}{{ $canonicalPath | html }}
     <PageBanner title={title} description={description}>
       <a class="back-link" href="{{ $backLink }}" set:html={"{{ $backLabel | html }}"} />
       <Fragment set:html={`
-        {{ with $project.topic }}
+        {{ if not $isPersonal }}{{ with $project.topic }}
           <p class="entry-tag">
             <a href="https://github.com/orgs/{{ $owner }}/repositories?q={{ print "topic:" . | urlquery }}" aria-label="GitHub topic: {{ . | html }}">
               <span aria-hidden="true">#</span><code>{{ . | html }}</code>
             </a>
           </p>
-        {{ end }}
+        {{ end }}{{ end }}
       `} />
       <Fragment slot="after" set:html={`
         {{ if and $isPersonal (eq $project.topic "obsidian-plugin") }}
           <ul class="project-source-links" role="list">
             <li><a href="https://community.obsidian.md/users/committed-sins">Obsidian Community</a></li>
           </ul>
-        {{ end }}
-        {{ with $project.publication }}
-          <p class="project-publication"><span class="entry-status">
-            {{ if .href }}<a href="{{ .href | html }}">{{ .name | html }}</a>{{ else }}{{ .name | html }}{{ end }}
-          </span></p>
         {{ end }}
       `} />
     </PageBanner>
@@ -90,8 +90,22 @@ const canonical = `${new URL("/", Astro.site).origin}{{ $canonicalPath | html }}
         <Fragment set:html={'{{ if not $isPersonal }}'} />
         <div class="section-heading"><h2 id="projects">Projects</h2></div>
         <Fragment set:html={'{{ end }}'} />
+        <Fragment set:html={'{{ if $isPersonal }}'} />
+        <ProjectCatalog allowFlatView />
+        <Fragment set:html={'{{ else }}'} />
         <ProjectOverview />
+        <Fragment set:html={'{{ end }}'} />
       </section>
+      <Fragment set:html={`{{ if and $isPersonal (fileExists "${catalogPath}") }}{{ with (readFile "${catalogPath}" | mustFromJson).organizations }}`} />
+      <section class="project-organizations" aria-labelledby="organizations">
+        <h2 id="organizations">Organizations</h2>
+        <ul class="project-source-links" role="list">
+          <Fragment set:html={'{{ range . }}'} />
+          <li><a href="{{ .href | html }}" set:html={"{{ .name | html }}"} /></li>
+          <Fragment set:html={'{{ end }}'} />
+        </ul>
+      </section>
+      <Fragment set:html={'{{ end }}{{ end }}'} />
       <Fragment set:html={"{{ else }}"} />
       {introductions.map(({ id, Content }) => (
         <>
@@ -100,7 +114,7 @@ const canonical = `${new URL("/", Astro.site).origin}{{ $canonicalPath | html }}
           <Fragment set:html={'{{ end }}'} />
         </>
       ))}
-      <Fragment set:html={projectRows.replaceAll("<!-- github-icon -->", githubIcon)} />
+      <ProjectRows />
       <Fragment set:html={"{{ end }}"} />
     </div>
   </article>

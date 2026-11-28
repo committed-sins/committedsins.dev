@@ -3,14 +3,30 @@ import { Image } from "astro:assets";
 import { getCollection } from "astro:content";
 import copperMonogram from "../assets/brand/committed-sins-copper.png";
 import ArticleList from "../components/ArticleList.astro";
-import DirectoryLinks from "../components/DirectoryLinks.astro";
+import HomeSection from "../components/HomeSection.astro";
 import ProfileAbout from "../components/ProfileAbout.astro";
-import ProjectOverview from "../components/ProjectOverview.astro";
+import ProjectCatalog from "../components/ProjectCatalog.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
-import { otherProjectDirectories, projectDirectories } from "../lib/project-directories";
+import { organizations, projectCatalogFilename, projectDirectories } from "../lib/project-directories";
 import profileSnapshot from "../templates/profile-snapshot.html?raw";
 
-const { company, personal } = projectDirectories;
+const { personal } = projectDirectories;
+const catalogPath = `data/${projectCatalogFilename}`;
+const businessDirectories = JSON.stringify(JSON.stringify(Object.values(organizations)));
+const homepageBusiness = `
+{{- $business := list -}}
+{{- if fileExists "${catalogPath}" -}}
+  {{- $business = (readFile "${catalogPath}" | mustFromJson).business -}}
+{{- else -}}
+  {{- range (mustFromJson ${businessDirectories}) -}}
+    {{- $snapshot := print "data/" .filename -}}
+    {{- if fileExists $snapshot -}}
+      {{- if (readFile $snapshot | mustFromJson).projects -}}
+        {{- $business = append $business (dict "href" .home "name" .title "label" .slug) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}`;
 const homepageProfile = `
 {{- $snapshot := "data/${personal.filename}" -}}
 {{- $owner := "${personal.owner}" -}}
@@ -32,7 +48,7 @@ const articles = (await getCollection("writing", ({ data }) => import.meta.env.D
           src={copperMonogram}
           alt=""
           widths={[320, 480, 720]}
-          sizes="min(35vw, 20rem)"
+          sizes="(max-width: 44rem) min(24vw, 7rem), min(35vw, 20rem)"
           format="webp"
         />
       </div>
@@ -40,43 +56,55 @@ const articles = (await getCollection("writing", ({ data }) => import.meta.env.D
   </header>
   <Fragment set:html={homepageProfile} />
   <ProfileAbout class="shell home-intro" />
-  <section class="shell section section-followup" aria-labelledby="projects">
-    <div class="section-heading">
-      <div>
-        <h2 id="projects"><a href={personal.home}>Projects</a></h2>
-        <p class="subtitle section-intro">Most of these started with something I wanted to use myself.</p>
-      </div>
-    </div>
-    <ProjectOverview />
-  </section>
-  <section class="shell section section-followup" aria-labelledby="company">
-    <div class="section-heading">
-      <div>
-        <h2 id="company">Business</h2>
-        <p class="subtitle section-intro">The company I’m building.</p>
-      </div>
-    </div>
-    <DirectoryLinks entries={[{ name: company.title, href: company.home, label: company.slug }]} />
-  </section>
-  <section class="shell section section-followup" aria-labelledby="other-projects">
-    <div class="section-heading">
-      <div>
-        <h2 id="other-projects">Others</h2>
-        <p class="subtitle section-intro">Things that ended up with a name of their own.</p>
-      </div>
-    </div>
-    <DirectoryLinks entries={otherProjectDirectories.map(({ title, home, slug }) => ({ name: title, href: home, label: slug }))} />
-  </section>
-  {articles.length > 0 && (
-    <section class="shell section section-followup" aria-labelledby="writing">
-      <div class="section-heading">
-        <div>
-          <h2 id="writing">The changelogs</h2>
-          <p class="subtitle section-intro">Occasional writing</p>
-        </div>
-        <a href="/writing/">All posts</a>
-      </div>
-      <ArticleList articles={articles.slice(0, 2)} />
-    </section>
-  )}
+  <div class="shell home-sections">
+    <HomeSection id="projects" title="Projects" intro="Most of these started with something I wanted to use myself." open>
+      <ProjectCatalog />
+      <p class="project-source-link section-intro"><a href={personal.home}>All projects</a></p>
+    </HomeSection>
+    <Fragment set:html={`${homepageBusiness}{{ with $business }}`} />
+    <HomeSection id="company" title="Business" intro="The company I’m building.">
+      <ul class="entry-list">
+        <Fragment set:html={'{{ range . }}'} />
+        <li>
+          <a class="entry" href="{{ .href | html }}">
+            <span class="entry-tag" set:html={"{{ .label | html }}"} />
+            <span class="entry-title" set:html={"{{ .name | html }}"} />
+          </a>
+        </li>
+        <Fragment set:html={'{{ end }}'} />
+      </ul>
+    </HomeSection>
+    <Fragment set:html={'{{ end }}'} />
+    {articles.length > 0 && (
+      <HomeSection id="writing" title="The changelogs" intro="Occasional writing">
+        <ArticleList articles={articles.slice(0, 2)} />
+        <p class="project-source-link section-intro"><a href="/writing/">All posts</a></p>
+      </HomeSection>
+    )}
+  </div>
 </SiteLayout>
+
+<script>
+  const mark = document.querySelector(".hero-art img");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let rotation: Animation | undefined;
+
+  for (const section of document.querySelectorAll<HTMLDetailsElement>(".home-sections details")) {
+    let wasOpen = section.open;
+    section.addEventListener("toggle", () =>
+    {
+      if (wasOpen === section.open) return;
+      wasOpen = section.open;
+      rotation?.cancel();
+      if (!mark || reducedMotion.matches) return;
+
+      const direction = section.open ? 1 : -1;
+      rotation = mark.animate([
+        { transform: "rotate(0deg)" },
+        { transform: `rotate(${direction * 7}deg)`, offset: 0.38 },
+        { transform: `rotate(${direction * -1.5}deg)`, offset: 0.76 },
+        { transform: "rotate(0deg)" },
+      ], { duration: 360, easing: "ease-in-out" });
+    });
+  }
+</script>
