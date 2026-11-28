@@ -1,0 +1,6 @@
+---
+import githubIcon from "../assets/about/profiles/github.svg?raw";
+import projectRows from "../templates/project-rows.html?raw";
+---
+
+<Fragment set:html={projectRows.replaceAll("<!-- github-icon -->", githubIcon)} />

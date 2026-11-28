@@ -2,6 +2,10 @@
 
 The personal website of Michael J. Stallinger. Built with Astro and Markdown.
 
+## URL
+
+https://committedsins.dev/
+
 ## Run locally
 
 Use Node.js 24 or later and pnpm. For a full preview of the project directory, also install Caddy 2.11.4.
@@ -22,7 +26,7 @@ node deploy/blossom/refresh-projects.mjs (Join-Path $env:COMMITTEDSINS_STATE_ROO
 caddy run --config deploy/blossom/Caddyfile --adapter caddyfile
 ```
 
-Open `http://127.0.0.1:4323/`. Re-run the snapshot command to pick up GitHub changes. Set `PROFILE_README_PATH`, `COMPANY_PROFILE_README_PATH`, `XDMZ_PROFILE_README_PATH`, `LIMIS_PROFILE_README_PATH`, or `STAGED_PROFILE_README_PATH` before that command to use a local copy of the corresponding profile README.
+Open `http://127.0.0.1:4323/`. Re-run the snapshot command to pick up GitHub changes. Set `PROFILE_README_PATH`, `COMPANY_PROFILE_README_PATH`, `XDMZ_PROFILE_README_PATH`, `LIMIS_PROFILE_README_PATH`, `STAGED_PROFILE_README_PATH`, or `STALLINGER_PROFILE_README_PATH` before that command to use a local copy of the corresponding profile README.
 
 ## Add content
 
@@ -35,22 +39,22 @@ Push signed source commits to `main`; the **Check** workflow builds the site and
 
 ## Update the project directory
 
-The **Project areas** table in the [Committed Sins GitHub profile README](https://github.com/committed-sins/.github/blob/main/profile/README.md) defines the areas under `/projects/`. Organization overviews are at `/organization/<organization-slug>/`, with area pages under `projects/<area-slug>/`. Areas appear in table order. Choose the slug from the initial title and keep it when renaming an area. Changes appear after the next successful refresh.
+The `organizationsPrivate` and `organizations` lists in `src/lib/project-directories.ts` define which GitHub organizations are read. The first group contributes to Projects, and the second appears under Business.
+
+Each organization's `.github/profile/README.md` declares its own topics in a **Project areas** table with columns `Topic | Title | Slug`. Only that organization's public repositories with a matching topic are included. Empty areas and organizations are omitted from the corresponding lists.
+
+The homepage and `/projects/` combine private project areas by slug. Distinct topic or title definitions sharing a slug appear with `(!)` and point to the same `/projects/<slug>/` page. The flat view lists each repository once. Organization overviews are at `/organization/<organization-slug>/`, with their own area pages under `projects/<area-slug>/`. Keep the slug when changing an area's topic or title.
 
 In each profile README, a Markdown heading named `About` at any depth introduces the overview copy. Use paragraphs and HTTPS Markdown links before the next heading. The Committed Sins profile also supplies the introduction above Projects on the homepage. An empty About section leaves the introduction blank.
 
-A public repository can belong to multiple areas. Use a shared product topic for repositories that belong together. In the matching profile section, an optional `**Publication:** Development`, `Preview`, or `Published` line sets the status of the whole product. The project table in that section can name individual repositories and provide live website links.
+On each matching repository's default branch, use these sections in `README.md`:
 
-For a curated list, set the topic to `-` and add an `Entry | What it does | Status` table under the matching area heading. Entries can use a plain name or an HTTPS Markdown link. Use `-` in the status column when there is no status to display. A topic-based area can also use an `Entry` table for plain-text entries while their repositories are private or pending.
+- `## Summary` followed by a short paragraph supplies the description. A missing or empty section renders as `<none>`.
+- `## URL` followed by an HTTP(S) URL or a single Markdown link supplies the official destination. The title links there for Published projects with a URL.
+- `## Project details` optionally supplies additional paragraphs and standalone HTTP(S) links.
 
-The xDMZ, LiMiS, and StaGeD profile READMEs drive the directories under **Others**. Each organization has a **Projects** overview and uses the same detail layout as the company pages under **Business**. A `Project areas` table with no rows produces an empty directory.
+The organization label on a personal project uses the public GitHub organization's website field as its link destination. With an empty website field the label is plain text. Release versions and their links come from GitHub Releases. An Obsidian Community listing marks a plugin as **Published**. Other repositories are **Published** if their latest release is stable or their `website` topic is paired with a README URL. Other releases give **Preview** status, and remaining repositories are **Development**. Internal Blossom releases are excluded.
 
-Add the configured topic to a public repository in the organization to list it in that area. The site uses the repo description or a plain-text paragraph under an optional `## Summary` heading in the repo README. Each area has a single list ordered by **Published**, **Preview**, and **Development**. The version links directly to its GitHub release. An Obsidian directory listing, a live website link, or the latest release being stable marks a project as **Published**. For Obsidian plugins, the directory listing determines publication. An available release without publication is a **Preview**. A project without either is in **Development**. Blossom deployment releases are excluded from the website's release history on the project page.
+The [Aureka Systems GitHub profile README](https://github.com/aurekasystems/.github/blob/main/profile/README.md) uses the same format for its directory under Business.
 
-Obsidian plugin names come from the Community directory, then the repository's `manifest.json`, then the profile README or repository name.
-
-On project pages, an optional `## Project details` section in a repository README adds plain-text paragraphs and standalone HTTPS Markdown links to its row.
-
-The [Aureka Systems GitHub profile README](https://github.com/aurekasystems/.github/blob/main/profile/README.md) defines the areas on `/organization/aureka-systems/` in the same way, using public repositories from the Aureka Systems organization.
-
-The Blossom timer updates both directories hourly. Caddy reads the snapshots when serving the homepage, project pages, and company page. If a refresh fails, its last successful snapshot stays in use.
+The Blossom timer updates the organization snapshots and the shared catalog hourly. Caddy reads those snapshots when serving the pages. If an organization refresh fails, the catalog uses that organization's last successful snapshot. The shared catalog orders Published, Preview, and Development in that order, with newer release dates first within Published and Preview and alphabetical order for Development.
