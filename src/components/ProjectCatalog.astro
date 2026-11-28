@@ -1,5 +1,6 @@
 ---
 import { projectCatalogFilename } from "../lib/project-directories";
+import ProjectOverview from "./ProjectOverview.astro";
 import ProjectRows from "./ProjectRows.astro";
 
 interface Props
@@ -45,5 +46,5 @@ const flatView = allowFlatView ? 'eq (.OriginalReq.URL.Query.Get "view") "all"' 
 </div>
 <Fragment set:html={'{{ end }}'} />
 <Fragment set:html={'{{ else }}'} />
-<p class="empty-state">The project directory is temporarily unavailable.</p>
+<ProjectOverview />
 <Fragment set:html={'{{ end }}'} />
