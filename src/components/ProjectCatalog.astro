@@ -1,0 +1,49 @@
+---
+import { projectCatalogFilename } from "../lib/project-directories";
+import ProjectRows from "./ProjectRows.astro";
+
+interface Props
+{
+  allowFlatView?: boolean;
+}
+
+const { allowFlatView = false } = Astro.props;
+const snapshot = `data/${projectCatalogFilename}`;
+const flatView = allowFlatView ? 'eq (.OriginalReq.URL.Query.Get "view") "all"' : "false";
+---
+
+<Fragment set:html={`{{ if fileExists "${snapshot}" }}{{ $catalog := readFile "${snapshot}" | mustFromJson }}`} />
+{allowFlatView && (
+  <p class="project-source-link">
+    <Fragment set:html={`{{ if ${flatView} }}`} />
+    <a href="/projects/">Browse by topic</a>
+    <Fragment set:html={'{{ else }}'} />
+    <a href="/projects/?view=all">View all repositories</a>
+    <Fragment set:html={'{{ end }}'} />
+  </p>
+)}
+<Fragment set:html={`{{ if ${flatView} }}{{ $project := $catalog.all }}`} />
+<ProjectRows />
+<Fragment set:html={'{{ else }}'} />
+<div class="catalog-areas">
+  <Fragment set:html={'{{ range $catalog.areas }}{{ $project := . }}'} />
+  <details class="catalog-area">
+    <summary>
+      <span class="catalog-area-title" set:html={'{{ range $i, $title := .labels }}{{ if $i }} / {{ end }}{{ $title | html }}{{ if $project.conflict }} (!){{ end }}{{ end }}'} />
+      <span class="catalog-count" set:html={'{{ .count }} {{ if eq (int .count) 1 }}project{{ else }}projects{{ end }}'} />
+    </summary>
+    <ProjectRows />
+    <ul class="project-source-links" role="list">
+      <Fragment set:html={'{{ range .labels }}'} />
+      <li><a href="/projects/{{ $project.id | pathEscape }}/" set:html={'{{ . | html }}{{ if $project.conflict }} (!){{ end }}'} /></li>
+      <Fragment set:html={'{{ end }}'} />
+    </ul>
+  </details>
+  <Fragment set:html={'{{ else }}'} />
+  <p class="empty-state">No projects yet.</p>
+  <Fragment set:html={'{{ end }}'} />
+</div>
+<Fragment set:html={'{{ end }}'} />
+<Fragment set:html={'{{ else }}'} />
+<p class="empty-state">The project directory is temporarily unavailable.</p>
+<Fragment set:html={'{{ end }}'} />
