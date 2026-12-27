@@ -19,7 +19,7 @@ export const organizationsPrivate = {
   },
   xdmz: organization("xdmz-eu", "xdmz-eu", "xDMZ", "XDMZ_PROFILE_README_PATH"),
   limis: organization("limis-at", "limis-at", "LiMiS", "LIMIS_PROFILE_README_PATH"),
-  staged: organization("staged", "staged", "StaGeD", "STAGED_PROFILE_README_PATH"),
+  staged: organization("staged", "staged-at", "StaGeD", "STAGED_PROFILE_README_PATH"),
   stallinger: organization("stallinger-cx", "stallinger-cx", "Stallinger-cX", "STALLINGER_PROFILE_README_PATH"),
 } as const;
 
