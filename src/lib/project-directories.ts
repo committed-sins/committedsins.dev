@@ -24,7 +24,7 @@ export const organizationsPrivate = {
 } as const;
 
 export const organizations = {
-  company: organization("aureka-systems", "aurekasystems", "Aureka Systems e.U.", "COMPANY_PROFILE_README_PATH", true),
+  company: organization("aureka-systems", "aureka-systems", "Aureka Systems e.U.", "COMPANY_PROFILE_README_PATH", true),
 } as const;
 
 export const projectDirectories = { ...organizationsPrivate, ...organizations };
