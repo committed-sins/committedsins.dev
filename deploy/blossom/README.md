@@ -6,7 +6,7 @@ Blossom serves the static Astro build with an internal Caddy container. The shar
 
 Only published GitHub releases go live; merging to `main` does not deploy. Publish a release with a new tag on `main`, such as `v0.3.0` (letters, digits, `.`, `_`, `-`). Pre-releases are not deployed.
 
-The **Release** workflow builds the tagged files with `SITE_VERSION` set to the tag, so the footer shows the version and links to its release. It commits the tagged files to the branch `release`. Each release commit has the previous one as a parent, so the branch only ever fast-forwards, also for a rollback. The workflow then publishes the static site and its SHA-256 checksum as assets on a pre-release named `blossom-<release commit SHA>`. To deploy an older release again, choose **Actions → Release → Run workflow** and enter its tag.
+The **Release** workflow builds the tagged files with `SITE_VERSION` set to the tag, so the footer shows the version and links to its release. It commits the tagged files to the branch `release` through the GitHub API, so GitHub signs the commit as the repository rules require. Each release commit has the previous one as a parent, so the branch only ever fast-forwards, also for a rollback. The workflow then publishes the static site and its SHA-256 checksum as assets on a pre-release named `blossom-<release commit SHA>`. To deploy an older release again, choose **Actions → Release → Run workflow** and enter its tag.
 
 The site-specific pull service fetches `release`, then checks for the build for that exact commit. It retries on the next timer run while the build is pending. After verifying and unpacking the archive into `.blossom/releases/`, it atomically changes the `.blossom/site` symlink. The previous release remains on disk.
 
