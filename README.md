@@ -57,6 +57,6 @@ On each matching repository's default branch, use these sections in `README.md`:
 
 The organization label on a personal project uses the public GitHub organization's website field as its link destination. With an empty website field the label is plain text. Release versions and their links come from GitHub Releases. An Obsidian Community listing marks a plugin as **Published**. Other repositories are **Published** if their latest release is stable or their `website` topic is paired with a README URL. Other releases give **Preview** status, and remaining repositories are **Development**. Internal Blossom releases are excluded.
 
-The [Aureka Systems GitHub profile README](https://github.com/aurekasystems/.github/blob/main/profile/README.md) uses the same format for its directory under Business.
+The [Aureka Systems GitHub profile README](https://github.com/aureka-systems/.github/blob/main/profile/README.md) uses the same format for its directory under Business.
 
 The Blossom timer updates the organization snapshots and the shared catalog hourly. Caddy reads those snapshots when serving the pages. If an organization refresh fails, the catalog uses that organization's last successful snapshot. The shared catalog orders Published, Preview, and Development in that order, with newer release dates first within Published and Preview and alphabetical order for Development.
