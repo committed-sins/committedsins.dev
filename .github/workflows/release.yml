@@ -58,20 +58,37 @@ jobs:
           sha256sum site.tar.gz | cut -d ' ' -f 1 > site.sha256
       - name: Commit the release to the release branch
         id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           # Parents: the previous release commit (so Blossom can fast-forward,
           # also to an older tag) and the tagged commit itself.
+          previous=$(git rev-parse --quiet --verify refs/remotes/origin/release || true)
           parents=()
-          if git rev-parse --quiet --verify refs/remotes/origin/release >/dev/null; then
-            parents+=(-p refs/remotes/origin/release)
+          if [ -n "$previous" ]; then
+            parents+=("$previous")
           fi
-          parents+=(-p "refs/tags/$TAG^{commit}")
+          parents+=("$(git rev-parse "refs/tags/$TAG^{commit}")")
+          tree=$(git rev-parse "refs/tags/$TAG^{tree}")
 
-          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_COMMITTER_NAME='github-actions[bot]'
-          export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
-          export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-          commit=$(git commit-tree "refs/tags/$TAG^{tree}" "${parents[@]}" -m "Release $TAG")
-          git push origin "$commit:refs/heads/release"
+          # Create the commit through the API with the workflow token and without
+          # author or committer: only then does GitHub sign it. The repository
+          # rules reject unsigned commits.
+          api="repos/$GITHUB_REPOSITORY/git"
+          result=$(jq -n --arg message "Release $TAG" --arg tree "$tree" \
+            '{message: $message, tree: $tree, parents: $ARGS.positional}' --args "${parents[@]}" \
+            | gh api "$api/commits" --input - --jq '"\(.sha) \(.verification.verified)"')
+          read -r commit verified <<< "$result"
+          if [ "$verified" != true ]; then
+            echo "::error::GitHub did not sign the release commit $commit"; exit 1
+          fi
+
+          # Fast-forward only; the first release creates the branch.
+          if [ -n "$previous" ]; then
+            gh api -X PATCH "$api/refs/heads/release" -f sha="$commit" -F force=false --silent
+          else
+            gh api "$api/refs" -f ref=refs/heads/release -f sha="$commit" --silent
+          fi
           echo "sha=$commit" >> "$GITHUB_OUTPUT"
       - name: Publish the build for the release commit
         env:
